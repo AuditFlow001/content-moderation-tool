@@ -6,6 +6,7 @@ sys.path.insert(0, '.')
 from agent.tools.frame_extractor import extract_frames
 from agent.tools.rekognition_tool import rekognition_scan
 from agent.tools.vision_tool import vision_deep_check
+from agent.core.schemas import VerdictSchema
 
 CONFIDENCE_THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.75"))
 
@@ -108,7 +109,8 @@ def run_agent(payload: dict) -> dict:
     )
 
     print(f"[AuditFlow] ── Final verdict: {final['verdict']} ({final['source']}) ──\n")
-    return final
+    validated=VerdictSchema(**final)
+    return validated.to_db_row
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
