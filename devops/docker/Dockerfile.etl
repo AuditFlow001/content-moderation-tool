@@ -1,11 +1,18 @@
 FROM python:3.11-slim
 
+# Java runtime required by PySpark
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends default-jre-headless && \
+    rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/usr/lib/jvm/default-java
+
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY shared/ ./shared/
+COPY config/ ./config/
+COPY repository/ ./repository/
 COPY etl/ ./etl/
 
-CMD ["python", "etl/spark_job.py"]
+CMD ["python", "-m", "etl.scheduler"]

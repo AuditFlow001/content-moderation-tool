@@ -5,7 +5,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY shared/ ./shared/
-COPY agent/ ./agent/
+COPY config/ ./config/
+COPY domain/ ./domain/
+COPY moderation/ ./moderation/
+COPY repository/ ./repository/
+COPY workers/ ./workers/
 
-CMD ["python", "agent/agent.py"]
+CMD ["python", "-m", "workers.agent_worker"]

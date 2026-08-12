@@ -1,51 +1,35 @@
-import sys
-import os
+# AUD-22/23: AuditFlow Streamlit dashboard — multi-page moderation monitoring.
 
-sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
-
-import boto3
 import streamlit as st
-from agent.tools.frame_extractor import extract_frames
-from shared.config import AWS_REGION, RAW_MEDIA_BUCKET
 
-st.set_page_config(page_title="AuditFlow", layout="wide")
-st.title("AuditFlow Dashboard")
+from dashboard.pages import overview, content_log, user_risk
 
-# ── Frame Extractor Tester ────────────────────────────────────────────────────
-
-st.header("Frame Extractor Tester")
-
-_endpoint = os.getenv("LOCALSTACK_ENDPOINT")  # set this for local dev
-_s3 = boto3.client(
-    "s3",
-    region_name=AWS_REGION,
-    endpoint_url=_endpoint or None,
+st.set_page_config(
+    page_title="AuditFlow",
+    page_icon="🛡️",
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-uploaded = st.file_uploader(
-    "Upload a media file to test frame extraction",
-    type=["jpg", "jpeg", "png", "mp4"],
-)
+# ── Sidebar navigation ────────────────────────────────────────────────────────
+with st.sidebar:
+    st.title("🛡️ AuditFlow")
+    st.caption("Content Moderation Pipeline")
+    st.divider()
 
-frame_interval = st.slider("Frame interval (seconds, videos only)", 1, 10, 3)
+    page = st.radio(
+        "Navigate",
+        options=["Overview", "Content Log", "User Risk"],
+        label_visibility="collapsed",
+    )
 
-if uploaded and st.button("Upload to S3 & Extract Frames"):
-    s3_key = f"test/{uploaded.name}"
-    file_ext = uploaded.name.rsplit(".", 1)[-1].lower()
+    st.divider()
+    st.caption("AuditFlow · auditflowlens")
 
-    with st.spinner(f"Uploading {uploaded.name} to s3://{RAW_MEDIA_BUCKET}/{s3_key} …"):
-        _s3.upload_fileobj(uploaded, RAW_MEDIA_BUCKET, s3_key)
-    st.success(f"Uploaded → `{s3_key}`")
-
-    with st.spinner("Extracting frames …"):
-        frames = extract_frames(s3_key, file_ext, frame_interval)
-
-    st.info(f"Extracted **{len(frames)}** frame(s)")
-
-    cols = st.columns(min(len(frames), 4))
-    for i, b64 in enumerate(frames):
-        cols[i % 4].image(
-            f"data:image/jpeg;base64,{b64}",
-            caption=f"Frame {i + 1}",
-            use_container_width=True,
-        )
+# ── Page routing ──────────────────────────────────────────────────────────────
+if page == "Overview":
+    overview.render()
+elif page == "Content Log":
+    content_log.render()
+elif page == "User Risk":
+    user_risk.render()
