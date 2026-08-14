@@ -2,6 +2,10 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+# Streamlit puts the script's own dir (/app/dashboard) on sys.path, not /app.
+# Add /app so absolute imports (dashboard.views, repository.db) resolve.
+ENV PYTHONPATH=/app
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

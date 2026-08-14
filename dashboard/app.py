@@ -2,7 +2,10 @@
 
 import streamlit as st
 
-from dashboard.pages import overview, content_log, user_risk
+# NOTE: this package is deliberately named `views`, not `pages` — Streamlit
+# treats a `pages/` dir next to the entrypoint as auto-discovered multipage
+# scripts and runs each standalone, which collides with our manual nav below.
+from dashboard.views import overview, content_log, user_risk, upload
 
 st.set_page_config(
     page_title="AuditFlow",
@@ -19,7 +22,7 @@ with st.sidebar:
 
     page = st.radio(
         "Navigate",
-        options=["Overview", "Content Log", "User Risk"],
+        options=["Overview", "Content Log", "User Risk", "Upload Media"],
         label_visibility="collapsed",
     )
 
@@ -33,3 +36,5 @@ elif page == "Content Log":
     content_log.render()
 elif page == "User Risk":
     user_risk.render()
+elif page == "Upload Media":
+    upload.render()
