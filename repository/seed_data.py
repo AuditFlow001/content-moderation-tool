@@ -4,6 +4,7 @@ import random
 from datetime import datetime, timezone, timedelta
 
 from repository.content_events import insert_content_events_batch
+from repository.db import get_connection
 from repository.user_risk_scores import upsert_user_risk_scores_batch
 
 VERDICTS    = ["SAFE", "FLAGGED", "REVIEW"]
@@ -20,6 +21,27 @@ def random_timestamp(days_back: int = 30) -> str:
         minutes=random.randint(0, 59)
     )
     return (datetime.now(timezone.utc) - delta).isoformat()
+
+
+def _seed_review_outcomes():
+    """Resolve ~70% of unreviewed seeded REVIEW events; ~40% of those are cleared (false positives)."""
+    sql = """
+        UPDATE content_events
+        SET review_outcome = CASE WHEN random() < 0.4 THEN 'cleared' ELSE 'confirmed' END,
+            reviewed_at    = LEAST(uploaded_at + random() * INTERVAL '48 hours', NOW())
+        WHERE content_id LIKE 'seed_%'
+          AND verdict = 'REVIEW'
+          AND review_outcome IS NULL
+          AND random() < 0.7;
+    """
+    conn = get_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+                print(f"[AuditFlow Seed] {cur.rowcount} REVIEW events given a review outcome")
+    finally:
+        conn.close()
 
 
 def seed(n: int = 500):
@@ -47,6 +69,8 @@ def seed(n: int = 500):
 
     insert_content_events_batch(records)
     print(f"[AuditFlow Seed] {n} records seeded")
+
+    _seed_review_outcomes()
 
     print("[AuditFlow Seed] Seeding user_risk_scores...")
     risk_rows = [

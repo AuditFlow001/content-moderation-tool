@@ -9,7 +9,7 @@ from dateutil.relativedelta import relativedelta
 from repository.audit_reports import insert_audit_report
 
 
-def generate_weekly_report(reference_date: datetime = None) -> int:
+def generate_weekly_report(reference_date: datetime = None, generated_by: str = "scheduler") -> int:
     """
     Generates a weekly report for the 7-day window ending on reference_date
     (defaults to now). Returns the inserted report id.
@@ -27,11 +27,11 @@ def generate_weekly_report(reference_date: datetime = None) -> int:
         report_type="weekly",
         period_start=period_start,
         period_end=period_end,
-        generated_by="scheduler"
+        generated_by=generated_by
     )
 
 
-def generate_monthly_report(reference_date: datetime = None) -> int:
+def generate_monthly_report(reference_date: datetime = None, generated_by: str = "scheduler") -> int:
     """
     Generates a monthly report for the calendar month containing reference_date
     (defaults to current month). Returns the inserted report id.
@@ -49,5 +49,5 @@ def generate_monthly_report(reference_date: datetime = None) -> int:
         report_type="monthly",
         period_start=period_start,
         period_end=period_end,
-        generated_by="scheduler"
+        generated_by=generated_by
     )

@@ -26,6 +26,7 @@ def run_agent(
     uploader_id: str | None = None,
     uploaded_at: datetime | None = None,
     frame_interval: int = 3,
+    bucket: str | None = None,
 ) -> VerdictSchema:
     """
     Full moderation pipeline for a single media item.
@@ -43,7 +44,7 @@ def run_agent(
 
     print(f"[DecisionEngine] Processing {content_id} ({file_type})")
 
-    frames = extract_frames(s3_key, file_type, frame_interval)
+    frames = extract_frames(s3_key, file_type, frame_interval, bucket=bucket)
     if not frames:
         print(f"[DecisionEngine] No frames extracted for {content_id} — marking REVIEW")
         return VerdictSchema(

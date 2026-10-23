@@ -9,6 +9,8 @@ class JsonFormatter(logging.Formatter):
             "name":    record.name,
             "message": record.getMessage(),
         }
+        if record.exc_info:
+            log["exc_info"] = self.formatException(record.exc_info)
         return json.dumps(log)
 
 

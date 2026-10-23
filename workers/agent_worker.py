@@ -36,6 +36,7 @@ def _parse_uploaded_at(ts: str | None) -> datetime:
 def _process_message(body: dict) -> None:
     content_id  = body.get("content_id", "unknown")
     s3_key      = body.get("s3_key", "")
+    bucket      = body.get("bucket_name")
     file_type   = body.get("file_type", "jpg").lstrip(".")
     file_size   = int(body.get("file_size", 0))
     uploader_id = body.get("uploader_id")
@@ -48,6 +49,7 @@ def _process_message(body: dict) -> None:
         file_size=file_size,
         uploader_id=uploader_id,
         uploaded_at=uploaded_at,
+        bucket=bucket,
     )
 
     insert_content_event(verdict.to_db_row())
@@ -79,6 +81,7 @@ def poll() -> None:
 
             for msg in messages:
                 receipt = msg["ReceiptHandle"]
+                body: dict = {}
                 try:
                     body = json.loads(msg["Body"])
                     if "Records" in body:
@@ -91,7 +94,12 @@ def poll() -> None:
                     _sqs.delete_message(QueueUrl=SQS_QUEUE_URL, ReceiptHandle=receipt)
 
                 except Exception as exc:
-                    logger.error(f"[agent] Message processing failed: {exc}", exc_info=True)
+                    ctx = body.get("content_id"), body.get("bucket_name"), body.get("s3_key")
+                    logger.error(
+                        f"[agent] Message processing failed "
+                        f"(content_id={ctx[0]} bucket={ctx[1]} s3_key={ctx[2]}): {exc}",
+                        exc_info=True,
+                    )
 
         except KeyboardInterrupt:
             logger.info("Agent stopped.")

@@ -5,6 +5,7 @@ import json
 import boto3
 import os
 import uuid
+import urllib.parse
 from datetime import datetime, timezone
 
 sqs = boto3.client("sqs", region_name=os.environ["AWS_REGION"])
@@ -35,7 +36,7 @@ def lambda_handler(event, context):
 
     for record in event["Records"]:
         bucket = record["s3"]["bucket"]["name"]
-        key = record["s3"]["object"]["key"]
+        key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
         size = record["s3"]["object"].get("size", 0)
 
         file_type = get_file_type(key)

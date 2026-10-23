@@ -169,3 +169,39 @@ def fetch_report_by_id(report_id: int) -> dict | None:
             return dict(row) if row else None
     finally:
         conn.close()
+
+
+def fetch_daily_flag_volume(period_start, period_end) -> list[tuple]:
+    """Per-day (day, flagged, review) counts for a report period; both dates inclusive."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT uploaded_at::DATE AS day,
+                       COUNT(*) FILTER (WHERE verdict = 'FLAGGED') AS flagged,
+                       COUNT(*) FILTER (WHERE verdict = 'REVIEW')  AS review
+                FROM content_events
+                WHERE uploaded_at::DATE BETWEEN %s AND %s
+                GROUP BY 1
+                ORDER BY 1;
+            """, (period_start, period_end))
+            return cur.fetchall()
+    finally:
+        conn.close()
+
+
+def fetch_top_risk_users(limit: int = 10) -> list[dict]:
+    """Highest-risk users from user_risk_scores (HIGH band first, then by total flags)."""
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+            cur.execute("""
+                SELECT uploader_id, risk_band, total_flags, flags_last_7d, most_common_category
+                FROM user_risk_scores
+                ORDER BY CASE risk_band WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END,
+                         total_flags DESC
+                LIMIT %s;
+            """, (limit,))
+            return [dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()

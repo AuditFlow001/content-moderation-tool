@@ -5,6 +5,8 @@ import streamlit as st
 # NOTE: this package is deliberately named `views`, not `pages` — Streamlit
 # treats a `pages/` dir next to the entrypoint as auto-discovered multipage
 # scripts and runs each standalone, which collides with our manual nav below.
+from dashboard.filters import render_sidebar_filters
+from dashboard.report_panel import render_report_panel
 from dashboard.views import overview, content_log, user_risk, upload
 
 st.set_page_config(
@@ -27,11 +29,17 @@ with st.sidebar:
     )
 
     st.divider()
+    filters = render_sidebar_filters()
+
+    st.divider()
+    render_report_panel()
+
+    st.divider()
     st.caption("AuditFlow · auditflowlens")
 
 # ── Page routing ──────────────────────────────────────────────────────────────
 if page == "Overview":
-    overview.render()
+    overview.render(filters)
 elif page == "Content Log":
     content_log.render()
 elif page == "User Risk":

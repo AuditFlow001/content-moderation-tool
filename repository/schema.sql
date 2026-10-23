@@ -25,8 +25,19 @@ CREATE TABLE IF NOT EXISTS content_events (
     file_type       VARCHAR(10),
     file_size       BIGINT,
     uploaded_at     TIMESTAMPTZ     NOT NULL,
-    processed_at    TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+    processed_at    TIMESTAMPTZ     NOT NULL DEFAULT NOW(),
+    -- Human review outcome for REVIEW verdicts (AUD-25 false-positive rate).
+    -- 'cleared' = reviewer found no violation (the agent's flag was a false positive).
+    -- NULL = not yet reviewed.
+    review_outcome  VARCHAR(10)     CHECK (review_outcome IN ('cleared', 'confirmed')),
+    reviewed_at     TIMESTAMPTZ
 );
+
+-- Migration for databases created before AUD-25 (init scripts only run on an empty DB)
+ALTER TABLE content_events
+    ADD COLUMN IF NOT EXISTS review_outcome VARCHAR(10)
+        CHECK (review_outcome IN ('cleared', 'confirmed')),
+    ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
 
 -- Indexes for dashboard query patterns
 CREATE INDEX IF NOT EXISTS idx_content_events_uploaded_at
