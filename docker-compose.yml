@@ -15,6 +15,20 @@ services:
       interval: 5s
       retries: 5
 
+  # Re-applies the idempotent schema on every startup. initdb scripts only run
+  # on an empty volume, so without this, schema changes never reach existing DBs.
+  migrate:
+    image: postgres:16-alpine
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./repository/schema.sql:/schema.sql:ro
+    command: psql -h postgres -U postgres -d auditflow -v ON_ERROR_STOP=1 -q -f /schema.sql
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -25,6 +39,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   agent:
     build:
@@ -34,6 +50,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   etl:
     build:
@@ -43,6 +61,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   dashboard:
     build:
