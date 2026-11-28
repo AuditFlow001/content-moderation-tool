@@ -1,13 +1,13 @@
 # AuditFlow
 
-AuditFlow is an AI-powered content moderation pipeline. It automatically analyzes images and videos uploaded to AWS S3, uses a multimodal AI agent to decide whether content is safe or should be flagged, stores results in a database, and surfaces everything in a live Streamlit dashboard.
+AuditFlow is an AI-powered content moderation pipeline. It automatically analyzes images and videos uploaded to AWS S3, uses a multimodal AI agent to decide whether content is safe or should be flagged, stores results in a database, and surfaces everything in a Next.js web console.
 
 **What it does end-to-end:**
 
 ```
 User uploads media → S3 storage → Lambda trigger → AI agent reviews content
     → verdict stored in PostgreSQL → PySpark ETL aggregates stats
-    → Streamlit dashboard shows results + PDF reports
+    → Next.js console shows results + PDF reports
 ```
 
 ---
@@ -22,7 +22,7 @@ User uploads media → S3 storage → Lambda trigger → AI agent reviews conten
 | AI Agent | OpenAI + AWS Rekognition | Analyzes images/video frames for violations |
 | Database | PostgreSQL | Stores verdicts, user records, content logs |
 | ETL | PySpark | Batch job that aggregates moderation stats |
-| Dashboard | Streamlit | Visual UI: content log, user risk scores, trends |
+| Frontend | Next.js (React, Tailwind, Recharts) | Landing page + single-page console: upload, overview, content log, PDF reports |
 | DevOps | Docker + GitHub Actions | Containerized deployment, CI/CD |
 
 ---
@@ -32,6 +32,7 @@ User uploads media → S3 storage → Lambda trigger → AI agent reviews conten
 Before you begin, make sure you have the following installed:
 
 - **Python 3.10+** — [Download here](https://www.python.org/downloads/)
+- **Node.js 20+** — [Download here](https://nodejs.org/) (for the Next.js frontend)
 - **PostgreSQL** — [Download here](https://www.postgresql.org/download/) (or run it via Docker — see below)
 - **Docker** *(optional, but recommended)* — [Download here](https://www.docker.com/products/docker-desktop/)
 - **AWS account** with S3, Lambda, SQS, and Rekognition access
@@ -48,13 +49,13 @@ git clone <your-repo-url>
 cd auditflow
 ```
 
-### 2. Install Python dependencies
+### 2. Install dependencies
 
 ```bash
 make install
 ```
 
-This runs `pip install -r requirements.txt` and installs FastAPI, Streamlit, and other packages.
+This runs `pip install -r requirements.txt` (FastAPI, PySpark, etc.) and `npm install` in `frontend/`.
 
 ### 3. Set up environment variables
 
@@ -98,7 +99,7 @@ This starts both the backend and frontend at the same time:
 |---|---|
 | FastAPI backend | http://localhost:8000 |
 | API docs (interactive) | http://localhost:8000/docs |
-| Streamlit dashboard | http://localhost:8501 |
+| Web console (Next.js) | http://localhost:3000 |
 
 ---
 
@@ -108,7 +109,7 @@ If you only want to run one part at a time:
 
 ```bash
 make run-backend     # starts only the FastAPI server on port 8000
-make run-frontend    # starts only the Streamlit dashboard on port 8501
+make run-frontend    # starts only the Next.js frontend on port 3000
 ```
 
 ---
@@ -163,10 +164,10 @@ auditflow/
 │   ├── spark_job.py     # Main Spark job entry point
 │   └── transforms/      # Aggregations: flag rates, user risk scores, trends
 │
-├── dashboard/           # Streamlit UI
-│   ├── app.py           # Dashboard entry point
-│   ├── pages/           # Overview, content log, user risk pages
-│   └── reports/         # PDF report generator + scheduled cron report
+├── frontend/            # Next.js app: landing page + single-page console
+│   ├── app/             # Root page + /api proxy to FastAPI
+│   ├── components/      # Landing, console (upload, overview, content log, reports)
+│   └── lib/api.ts       # Typed API client
 │
 ├── services/            # Business logic (content, user, verdict services)
 ├── devops/              # Dockerfiles for each service
@@ -185,7 +186,7 @@ auditflow/
 4. **AI Review** — The agent uses OpenAI's vision model and AWS Rekognition to analyze the content and produce a verdict (safe / flagged + confidence score).
 5. **Storage** — The verdict and metadata are written to PostgreSQL.
 6. **ETL** — A PySpark job runs on a schedule to aggregate violation rates, user risk scores, and content trends.
-7. **Dashboard** — The Streamlit app reads from the database and displays results in real time. PDF reports can be generated on demand or on a schedule.
+7. **Console** — The Next.js console reads from the FastAPI `/console` endpoints and displays results in real time. PDF reports can be generated on demand or on a schedule.
 
 ---
 
@@ -198,4 +199,4 @@ Make sure PostgreSQL is running and your `DATABASE_URL` in `.env` is correct. If
 Double-check that your `OPENAI_API_KEY` and AWS credentials in `.env` are valid and have the necessary permissions.
 
 **Port already in use**
-If port 8000 or 8501 is taken, stop the conflicting process or change the port in the `Makefile`.
+If port 8000 or 3000 is taken, stop the conflicting process or change the port in the `Makefile`.

@@ -53,7 +53,7 @@ def run_agent(
             verdict="REVIEW",
             category="none",
             confidence=0.0,
-            reasoning="Frame extraction produced no output — manual review required",
+            reasoning="We couldn't read this file, so it was sent for human review.",
             action="review",
             source="system",
             uploader_id=uploader_id,
@@ -70,16 +70,13 @@ def run_agent(
         verdict   = "FLAGGED" if rekog["category"] != "none" else "SAFE"
         category  = rekog["category"]
         confidence = rekog["confidence"]
-        reasoning = (
-            f"Rekognition detected '{rekog['label']}' "
-            f"(confidence={rekog['confidence']:.2%})"
-        )
+        reasoning = f"Detected \u201c{rekog['label']}\u201d ({rekog['confidence']:.0%} confident)."
         source = "rekognition"
 
         if rekog["label"] == "none":
             verdict   = "SAFE"
             category  = "none"
-            reasoning = "Rekognition found no moderation labels"
+            reasoning = "No harmful content was detected."
 
     else:
         print(f"[DecisionEngine] Escalating to GPT-4o (rekog confidence "

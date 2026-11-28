@@ -64,13 +64,14 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  dashboard:
+  frontend:
     build:
-      context: .
-      dockerfile: devops/docker/Dockerfile.dashboard
+      context: ./frontend
+      dockerfile: ../devops/docker/Dockerfile.frontend
     ports:
-      - "8501:8501"
-    env_file: .env
+      - "3000:3000"
+    environment:
+      API_URL: http://api:8000
     depends_on:
       - api
 

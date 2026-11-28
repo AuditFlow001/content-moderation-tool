@@ -2,12 +2,13 @@
 
 install:
 	pip install -r requirements.txt
+	cd frontend && npm install
 
 run-backend:
 	uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 
 run-frontend:
-	streamlit run dashboard/app.py --server.port 8501
+	cd frontend && API_URL=http://localhost:8000 npm run dev
 
 run:
 	$(MAKE) -j2 run-backend run-frontend

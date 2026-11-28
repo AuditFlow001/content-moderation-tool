@@ -9,6 +9,9 @@ import json
 import os
 from openai import OpenAI
 
+from config.logging import get_logger
+
+logger = get_logger("vision")
 _client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY", ""))
 
 _SYSTEM_PROMPT = """You are a content moderation AI. Analyse the image(s) provided and respond ONLY with a JSON object — no explanation, no markdown, no prose.
@@ -69,6 +72,8 @@ def analyse_frames(frames_b64: list[str]) -> dict:
 
         raw = response.choices[0].message.content.strip()
         result = json.loads(raw)
+        if result.get("verdict") not in ("SAFE", "FLAGGED", "REVIEW"):
+            raise ValueError(f"Unexpected GPT-4o verdict: {raw!r}")
 
         return {
             "verdict":    result["verdict"],
@@ -77,10 +82,12 @@ def analyse_frames(frames_b64: list[str]) -> dict:
             "reasoning":  result.get("reasoning", "GPT-4o analysis"),
         }
 
-    except (json.JSONDecodeError, KeyError, Exception) as exc:
+    except Exception:
+        # Full error goes to logs for developers; reasoning is user-facing (stored + shown in the UI).
+        logger.exception("GPT-4o Vision call failed — falling back to REVIEW")
         return {
             "verdict":    "REVIEW",
             "category":   "none",
             "confidence": 0.0,
-            "reasoning":  f"GPT-4o parse error — manual review required: {exc}",
+            "reasoning":  "The detailed AI check couldn't be completed, so this file was sent for human review.",
         }
