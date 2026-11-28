@@ -56,11 +56,14 @@ def _process_message(body: dict) -> None:
     logger.info(f"[agent] {content_id} → {verdict.verdict} ({verdict.source})")
 
 
-def poll() -> None:
-    logger.info(f"Agent started — polling SQS: {SQS_QUEUE_URL}")
+def poll(once: bool = False) -> None:
+    """Poll SQS forever, or with once=True drain the queue and exit (for cron runs)."""
+    logger.info(f"Agent started — polling SQS: {SQS_QUEUE_URL} (once={once})")
 
     if not SQS_QUEUE_URL:
         logger.warning("SQS_QUEUE_URL not set — running in dry-run mode (no messages)")
+        if once:
+            return
         while True:
             logger.info("Polling... (no queue configured)")
             time.sleep(10)
@@ -76,6 +79,9 @@ def poll() -> None:
 
             messages = response.get("Messages", [])
             if not messages:
+                if once:
+                    logger.info("[agent] Queue empty — exiting (once mode)")
+                    break
                 logger.debug("No messages — waiting...")
                 continue
 
@@ -110,4 +116,5 @@ def poll() -> None:
 
 
 if __name__ == "__main__":
-    poll()
+    import sys
+    poll(once="--once" in sys.argv)
