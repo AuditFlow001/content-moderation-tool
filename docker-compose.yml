@@ -9,10 +9,25 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./repository/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       retries: 5
+
+  # Re-applies the idempotent schema on every startup. initdb scripts only run
+  # on an empty volume, so without this, schema changes never reach existing DBs.
+  migrate:
+    image: postgres:16-alpine
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./repository/schema.sql:/schema.sql:ro
+    command: psql -h postgres -U postgres -d auditflow -v ON_ERROR_STOP=1 -q -f /schema.sql
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   api:
     build:
@@ -24,6 +39,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   agent:
     build:
@@ -33,6 +50,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   etl:
     build:
@@ -42,14 +61,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
-  dashboard:
+  frontend:
     build:
-      context: .
-      dockerfile: devops/docker/Dockerfile.dashboard
+      context: ./frontend
+      dockerfile: ../devops/docker/Dockerfile.frontend
     ports:
-      - "8501:8501"
-    env_file: .env
+      - "3000:3000"
+    environment:
+      API_URL: http://api:8000
     depends_on:
       - api
 
